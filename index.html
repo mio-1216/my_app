@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3-Minute Timer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            background-color: #ffffff;
+            color: #333333;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .container {
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+        .timer-display {
+            font-size: 80px;
+            font-weight: 300;
+            letter-spacing: -2px;
+            margin-bottom: 40px;
+            color: #111111;
+        }
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background-color: #eaeaea;
+            border-radius: 2px;
+            margin-bottom: 50px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 100%;
+            background-color: #007aff;
+            transition: width 1s linear;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        .btn {
+            flex: 1;
+            max-width: 120px;
+            height: 50px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-start {
+            background-color: #007aff;
+            color: white;
+        }
+        .btn-start:active {
+            background-color: #0062cc;
+            transform: scale(0.98);
+        }
+        .btn-stop {
+            background-color: #ff3b30;
+            color: white;
+        }
+        .btn-stop:active {
+            background-color: #d63026;
+            transform: scale(0.98);
+        }
+        .btn-reset {
+            background-color: #f2f2f7;
+            color: #555555;
+        }
+        .btn-reset:active {
+            background-color: #e5e5ea;
+            transform: scale(0.98);
+        }
+        .finished {
+            color: #ff3b30;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="timer-display" id="display">03:00</div>
+        
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-reset" id="resetBtn">リセット</button>
+            <button class="btn btn-start" id="startBtn">スタート</button>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_TIME = 180; // 3分 = 180秒
+        let timeLeft = DEFAULT_TIME;
+        let timerId = null;
+        let isRunning = false;
+
+        const display = document.getElementById('display');
+        const progressBar = document.getElementById('progressBar');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            // プログレスバーの更新
+            const percentage = (timeLeft / DEFAULT_TIME) * 100;
+            progressBar.style.width = `${percentage}%`;
+
+            if (timeLeft === 0) {
+                display.classList.add('finished');
+            } else {
+                display.classList.remove('finished');
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            startBtn.textContent = '停止';
+            startBtn.className = 'btn btn-stop';
+            
+            timerId = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateDisplay();
+                } else {
+                    clearInterval(timerId);
+                    isRunning = false;
+                    startBtn.textContent = 'スタート';
+                    startBtn.className = 'btn btn-start';
+                    // スマホのバイブレーション機能（対応端末のみ）
+                    if (navigator.vibrate) {
+                        navigator.vibrate([200, 100, 200]);
+                    }
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerId);
+            isRunning = false;
+            startBtn.textContent = 'スタート';
+            startBtn.className = 'btn btn-start';
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                stopTimer();
+            } else {
+                if (timeLeft === 0) {
+                    timeLeft = DEFAULT_TIME;
+                    updateDisplay();
+                }
+                startTimer();
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timeLeft = DEFAULT_TIME;
+            updateDisplay();
+        }
+
+        startBtn.addEventListener('click', toggleTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // 初期表示
+        updateDisplay();
+    </script>
+</body>
+</html>
